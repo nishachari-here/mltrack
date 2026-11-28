@@ -18,4 +18,10 @@ src/modeltrace/api/__init__.py
 src/modeltrace/api/main.py
 src/modeltrace/api/queries.py
 src/modeltrace/api/schemas.py
+src/modeltrace/web/app.js
+src/modeltrace/web/index.html
+src/modeltrace/web/styles.css
+tests/test_admin_api.py
 tests/test_api.py
+tests/test_demo_training.py
+tests/test_mlflow_sync.py

@@ -1,19 +1,12 @@
-import os
 import json
 import openml
-from sqlalchemy import create_engine, text
-from dotenv import load_dotenv
-
-load_dotenv()
-DATABASE_URL = os.getenv("DATABASE_URL")
-
-if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+from sqlalchemy import text
+from modeltrace.db import get_engine
 
 def ingest_openml_datasets(limit=5):
     """Fetches public datasets using the official OpenML client and registers them into ModelTrace."""
-    print("Connecting to Aiven cloud database...")
-    engine = create_engine(DATABASE_URL)
+    print("Connecting to configured ModelTrace database...")
+    engine = get_engine()
     
     print(f"Fetching datasets using OpenML client (limit={limit})...")
     # Fetch active datasets as a pandas DataFrame using the official library
