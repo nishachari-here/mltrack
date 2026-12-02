@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import json
 from sqlalchemy import text
 from modeltrace.db import get_engine
@@ -6,22 +5,6 @@ from modeltrace.db import get_engine
 def fill_all_remaining_tables():
     print("Connecting to configured ModelTrace database...")
     engine = get_engine()
-=======
-import os
-import json
-from sqlalchemy import create_engine, text
-from dotenv import load_dotenv
-
-load_dotenv()
-DATABASE_URL = os.getenv("DATABASE_URL")
-
-if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
-
-def fill_all_remaining_tables():
-    print("Connecting to Aiven cloud database...")
-    engine = create_engine(DATABASE_URL)
->>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
     
     with engine.begin() as connection:
         print("1. Ensuring base user and project exist...")
@@ -156,11 +139,7 @@ def fill_all_remaining_tables():
             {
                 "uid": user_id,
                 "entity_id": model_version_id,
-<<<<<<< HEAD
                 "details": json.dumps({"status": "SUCCESS", "tables_updated": "all_lineage_tables", "source": "ModelTrace local sync"})
-=======
-                "details": json.dumps({"status": "SUCCESS", "tables_updated": "all_lineage_tables", "source": "Aiven Cloud Sync"})
->>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
             }
         )
 

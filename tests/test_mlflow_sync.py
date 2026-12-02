@@ -69,7 +69,7 @@ def test_sync_imports_complete_lineage_and_skips_duplicate_runs(tmp_path):
         "projects": "project_id INTEGER PRIMARY KEY, user_id INTEGER, name TEXT, description TEXT",
         "datasets": "dataset_id INTEGER PRIMARY KEY, name TEXT, description TEXT, data_type TEXT",
         "dataset_versions": "dataset_version_id INTEGER PRIMARY KEY, dataset_id INTEGER, version_no TEXT, hash TEXT, statistics TEXT, storage_path TEXT",
-        "feature_sets": "feature_set_id INTEGER PRIMARY KEY, name TEXT, description TEXT, dataset_version_id INTEGER",
+        "feature_sets": "feature_set_id INTEGER PRIMARY KEY, name TEXT, description TEXT, dataset_version_id INTEGER, version_no TEXT NOT NULL",
         "models": "model_id INTEGER PRIMARY KEY, name TEXT, model_type TEXT, description TEXT",
         "pipelines": "pipeline_id INTEGER PRIMARY KEY, project_id INTEGER, name TEXT, description TEXT",
         "pipeline_versions": "pipeline_version_id INTEGER PRIMARY KEY, pipeline_id INTEGER, version_no TEXT, description TEXT, code_path TEXT, hash TEXT",
@@ -96,6 +96,7 @@ def test_sync_imports_complete_lineage_and_skips_duplicate_runs(tmp_path):
     with target.connect() as connection:
         assert connection.execute(text("SELECT COUNT(*) FROM datasets")).scalar_one() == 1
         assert connection.execute(text("SELECT COUNT(*) FROM feature_sets")).scalar_one() == 1
+        assert connection.execute(text("SELECT version_no FROM feature_sets")).scalar_one() == "1"
         assert connection.execute(text("SELECT COUNT(*) FROM training_runs")).scalar_one() == 1
         assert connection.execute(text("SELECT COUNT(*) FROM deployments")).scalar_one() == 1
         assert connection.execute(text("SELECT COUNT(*) FROM reproducibility_checks")).scalar_one() == 1

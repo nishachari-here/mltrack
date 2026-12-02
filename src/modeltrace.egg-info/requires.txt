@@ -9,11 +9,8 @@ uvicorn>=0.23
 
 [mlflow]
 mlflow>=2.0
-<<<<<<< HEAD
 scikit-learn>=1.3
 skops>=0.10
-=======
->>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 
 [openml]
 openml>=0.15
