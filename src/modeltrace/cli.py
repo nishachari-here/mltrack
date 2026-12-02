@@ -50,7 +50,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "serve":
-        import uvicorn
+        try:
+            import uvicorn
+        except ImportError:
+            print(
+                "The REST API dependencies are optional; install modeltrace[api] to serve the API.",
+                file=sys.stderr,
+            )
+            return 1
         uvicorn.run("modeltrace.api.main:app", host=args.host, port=args.port, reload=args.reload)
         return 0
 

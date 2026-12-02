@@ -70,6 +70,9 @@ CREATE TABLE IF NOT EXISTS feature_sets (
     name VARCHAR(255) NOT NULL,
     description TEXT,
     dataset_version_id INT REFERENCES dataset_versions(dataset_version_id) ON DELETE SET NULL,
+    version_no VARCHAR(50) NOT NULL DEFAULT '1',
+    feature_names JSONB,
+    content_hash VARCHAR(64),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -79,6 +82,7 @@ CREATE TABLE IF NOT EXISTS environments (
     os VARCHAR(100),
     hardware VARCHAR(255),
     libraries JSONB,
+    manifest_hash VARCHAR(64) UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -96,6 +100,7 @@ CREATE TABLE IF NOT EXISTS training_runs (
     start_time TIMESTAMP,
     end_time TIMESTAMP,
     status VARCHAR(50) DEFAULT 'PENDING',
+    source_run_id VARCHAR(255) UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -112,6 +117,7 @@ CREATE TABLE IF NOT EXISTS metrics (
     training_run_id INT REFERENCES training_runs(training_run_id) ON DELETE CASCADE,
     metric_name VARCHAR(255) NOT NULL,
     metric_value FLOAT NOT NULL,
+    step INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -129,6 +135,7 @@ CREATE TABLE IF NOT EXISTS model_versions (
     training_run_id INT REFERENCES training_runs(training_run_id) ON DELETE SET NULL,
     version_no VARCHAR(50) NOT NULL,
     artifact_path TEXT NOT NULL,
+    metrics_summary JSONB,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -145,6 +152,7 @@ CREATE TABLE IF NOT EXISTS reproducibility_checks (
     check_id SERIAL PRIMARY KEY,
     training_run_id INT REFERENCES training_runs(training_run_id) ON DELETE CASCADE,
     environment_id INT REFERENCES environments(environment_id) ON DELETE SET NULL,
+    reference_training_run_id INT REFERENCES training_runs(training_run_id) ON DELETE SET NULL,
     is_reproducible BOOLEAN DEFAULT FALSE,
     missing_components TEXT,
     checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -166,3 +174,11 @@ ALTER TABLE training_runs ADD COLUMN IF NOT EXISTS source_run_id VARCHAR(255) UN
 =======
 >>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 ALTER TABLE feature_sets ADD COLUMN IF NOT EXISTS dataset_version_id INT REFERENCES dataset_versions(dataset_version_id) ON DELETE SET NULL;
+ALTER TABLE feature_sets ADD COLUMN IF NOT EXISTS version_no VARCHAR(50) NOT NULL DEFAULT '1';
+ALTER TABLE feature_sets ADD COLUMN IF NOT EXISTS feature_names JSONB;
+ALTER TABLE feature_sets ADD COLUMN IF NOT EXISTS content_hash VARCHAR(64);
+ALTER TABLE environments ADD COLUMN IF NOT EXISTS manifest_hash VARCHAR(64);
+ALTER TABLE training_runs ADD COLUMN IF NOT EXISTS source_run_id VARCHAR(255);
+ALTER TABLE metrics ADD COLUMN IF NOT EXISTS step INT;
+ALTER TABLE model_versions ADD COLUMN IF NOT EXISTS metrics_summary JSONB;
+ALTER TABLE reproducibility_checks ADD COLUMN IF NOT EXISTS reference_training_run_id INT REFERENCES training_runs(training_run_id) ON DELETE SET NULL;

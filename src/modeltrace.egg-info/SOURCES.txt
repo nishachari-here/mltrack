@@ -7,7 +7,13 @@ etl/ingest_mlflow.py
 etl/ingest_openml.py
 src/modeltrace/__init__.py
 src/modeltrace/cli.py
+src/modeltrace/config.py
 src/modeltrace/db.py
+src/modeltrace/env_capture.py
+src/modeltrace/hashing.py
+src/modeltrace/integrations.py
+src/modeltrace/sync_mlflow.py
+src/modeltrace/tracker.py
 src/modeltrace.egg-info/PKG-INFO
 src/modeltrace.egg-info/SOURCES.txt
 src/modeltrace.egg-info/dependency_links.txt
@@ -15,6 +21,7 @@ src/modeltrace.egg-info/entry_points.txt
 src/modeltrace.egg-info/requires.txt
 src/modeltrace.egg-info/top_level.txt
 src/modeltrace/api/__init__.py
+src/modeltrace/api/admin.py
 src/modeltrace/api/main.py
 src/modeltrace/api/queries.py
 src/modeltrace/api/schemas.py
@@ -27,5 +34,8 @@ tests/test_api.py
 tests/test_demo_training.py
 tests/test_mlflow_sync.py
 =======
+src/modeltrace/api/static/index.html
+tests/test_admin_api.py
 tests/test_api.py
->>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
+tests/test_integrations.py
+tests/test_sdk.py
