@@ -74,7 +74,7 @@ modeltrace serve
 
 The server listens on `http://127.0.0.1:8000` by default. Interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Use `modeltrace serve --host 0.0.0.0 --port 8000` to configure the bind address and port.
 
-## Frontend data workspace
+## Frontend  
 
 The ModelTrace web workspace is as served by the same FastAPI application at `http://127.0.0.1:8000/ui/`. It provides a dashboard, a clickable relationship web for all database tables and their foreign keys, searchable and paginated table views, and create/edit forms backed by the `/admin/tables` API. Table views support column sorting and compound AND/OR filters with text matching, comparisons, ranges, lists, and null/blank checks. Existing CLI commands, package methods, and API routes remain available.
 
