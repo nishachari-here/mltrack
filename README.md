@@ -76,7 +76,7 @@ The server listens on `http://127.0.0.1:8000` by default. Interactive API docume
 
 ## Frontend data workspace
 
-The ModelTrace web workspace is served by the same FastAPI application at `http://127.0.0.1:8000/ui/`. It provides a dashboard, a clickable relationship web for all database tables and their foreign keys, searchable and paginated table views, and create/edit forms backed by the `/admin/tables` API. Table views support column sorting and compound AND/OR filters with text matching, comparisons, ranges, lists, and null/blank checks. Existing CLI commands, package methods, and API routes remain available.
+The ModelTrace web workspace is as served by the same FastAPI application at `http://127.0.0.1:8000/ui/`. It provides a dashboard, a clickable relationship web for all database tables and their foreign keys, searchable and paginated table views, and create/edit forms backed by the `/admin/tables` API. Table views support column sorting and compound AND/OR filters with text matching, comparisons, ranges, lists, and null/blank checks. Existing CLI commands, package methods, and API routes remain available.
 
 Table browsing and editing require no separate login when connecting directly from localhost. The admin table endpoints reject non-local clients; don't expose them through a public reverse proxy without adding suitable authentication at that proxy. Run the server on localhost for personal use:
 
