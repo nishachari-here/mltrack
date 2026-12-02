@@ -19,6 +19,7 @@ mlflow = ["mlflow>=2.0"]
 openml = ["openml>=0.15"]
 api = ["fastapi>=0.100", "uvicorn>=0.23"]
 parquet = ["pyarrow>=12"]
+training = ["scikit-learn>=1.4"]
 test = ["pytest>=8", "httpx>=0.27", "fastapi>=0.100"]
 
 [project.scripts]

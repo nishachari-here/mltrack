@@ -16,6 +16,8 @@ Requires-Dist: fastapi>=0.100; extra == "api"
 Requires-Dist: uvicorn>=0.23; extra == "api"
 Provides-Extra: parquet
 Requires-Dist: pyarrow>=12; extra == "parquet"
+Provides-Extra: training
+Requires-Dist: scikit-learn>=1.4; extra == "training"
 Provides-Extra: test
 Requires-Dist: pytest>=8; extra == "test"
 Requires-Dist: httpx>=0.27; extra == "test"

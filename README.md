@@ -15,13 +15,13 @@ Run these commands from the repository root in PowerShell:
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -e ".[api]"
+pip install -e .
 ```
 
-For the optional API, Parquet support, MLflow/OpenML integrations, and test tools, install the package extras:
+For the optional MLflow/OpenML integrations and test tools, install the package extras:
 
 ```powershell
-pip install -e ".[api,parquet,mlflow,openml,test]"
+pip install -e ".[mlflow,openml,test]"
 ```
 
 `requirements.txt` contains the pinned environment used by the existing ETL and training scripts. Install it when setting up that full environment:
@@ -67,7 +67,7 @@ The existing initializer script is also available:
 python .\database\init_db.py
 ```
 
-`modeltrace.init_db()` creates the normalized schema on PostgreSQL or SQLite. PostgreSQL uses `database/schema.sql` for repeatable DDL and migrations; SQLite is supported for local development and tests.
+The initializer applies `database/schema.sql`, which uses repeatable table creation and adds run-environment and feature-set dataset-version relationships used by lineage queries.
 
 If you initialized the database before those relationships were added, run `modeltrace init` again before inspecting runs so the schema migrations are applied.
 
@@ -136,66 +136,6 @@ Only run an ETL script again after initializing a new/empty database or intentio
 
 & .\.venv\Scripts\python.exe .\etl\ingest_lineage.py
 ```
-
-## Python SDK
-
-The SDK can create its schema and resolve the user, project, source revision, and
-Python environment when initialized:
-
-```python
-import modeltrace as mt
-
-tracker = mt.init(project="forecasting", user_email="you@example.com")
-dataset_version_id = tracker.log_dataset("data/train.csv", name="training-data", version="1")
-tracker.log_features(
-    dataset_version_id,
-    name="model-inputs",
-    version="1",
-    feature_names=["temperature", "humidity"],
-)
-
-with tracker.start_run(experiment="baseline", dataset_version=dataset_version_id) as run:
-    run.log_params({"learning_rate": 0.01, "epochs": 20})
-    run.log_metric("accuracy", 0.95, step=20)
-    run.log_model(
-        model,  # your fitted model object
-        name="forecast-model",
-        version="1",
-        metrics_summary={"accuracy": 0.95},
-    )
-```
-
-`mt.init(..., database_url="sqlite:///modeltrace.db")` or
-`mt.init(..., engine=sqlalchemy_engine)` can be used instead of `DATABASE_URL`.
-Dataset files are hashed from their contents; a remote URI is hashed as its URI
-string (the SDK does not download remote data). DataFrame and GeoJSON summaries
-are captured without requiring framework-specific integrations. Model objects
-are serialized with Python pickle into `.modeltrace/artifacts/`; only load
-trusted pickle artifacts. Existing model paths are registered without copying.
-Use `tracker.import_mlflow(tracking_uri=...)` after installing the `mlflow` extra
-to import an MLflow tracking store; repeated imports skip previously imported
-run IDs.
-
-Framework helpers are intentionally lightweight and do not require installing
-the frameworks for import:
-
-```python
-from modeltrace import EpochMetricLogger, log_pytorch_model, log_sklearn_estimator
-
-with tracker.start_run(experiment="framework-demo") as run:
-    # Call this from a PyTorch/PyG training loop after each epoch.
-    metrics = EpochMetricLogger(run)
-    metrics.on_epoch_end(1, {"loss": 0.12, "accuracy": 0.95})
-
-    # For Scikit-Learn, log the fitted estimator and its get_params() values.
-    log_sklearn_estimator(run, fitted_estimator, name="classifier", version="1")
-
-    # For PyTorch/PyG, persist a model (or a state_dict) using the common artifact logger.
-    log_pytorch_model(run, trained_model.state_dict(), name="network", version="1")
-```
-
-These are opt-in helpers; existing framework training loops remain under the
-user's control. Metric values must be scalar-convertible.
 
 ## Project files
 

@@ -21,9 +21,12 @@ src/modeltrace.egg-info/entry_points.txt
 src/modeltrace.egg-info/requires.txt
 src/modeltrace.egg-info/top_level.txt
 src/modeltrace/api/__init__.py
+src/modeltrace/api/admin.py
 src/modeltrace/api/main.py
 src/modeltrace/api/queries.py
 src/modeltrace/api/schemas.py
+src/modeltrace/api/static/index.html
+tests/test_admin_api.py
 tests/test_api.py
 tests/test_integrations.py
 tests/test_sdk.py
