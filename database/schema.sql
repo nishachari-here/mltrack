@@ -88,7 +88,10 @@ CREATE TABLE IF NOT EXISTS training_runs (
     pipeline_version_id INT REFERENCES pipeline_versions(pipeline_version_id) ON DELETE SET NULL,
     dataset_version_id INT REFERENCES dataset_versions(dataset_version_id) ON DELETE SET NULL,
     environment_id INT REFERENCES environments(environment_id) ON DELETE SET NULL,
+<<<<<<< HEAD
     source_run_id VARCHAR(255) UNIQUE,
+=======
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
     run_number INT NOT NULL,
     start_time TIMESTAMP,
     end_time TIMESTAMP,
@@ -158,5 +161,8 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 
 ALTER TABLE training_runs ADD COLUMN IF NOT EXISTS environment_id INT REFERENCES environments(environment_id) ON DELETE SET NULL;
+<<<<<<< HEAD
 ALTER TABLE training_runs ADD COLUMN IF NOT EXISTS source_run_id VARCHAR(255) UNIQUE;
+=======
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 ALTER TABLE feature_sets ADD COLUMN IF NOT EXISTS dataset_version_id INT REFERENCES dataset_versions(dataset_version_id) ON DELETE SET NULL;

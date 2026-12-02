@@ -1,12 +1,19 @@
 from __future__ import annotations
 
 import os
+<<<<<<< HEAD
 import re
+=======
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
+<<<<<<< HEAD
 from sqlalchemy import create_engine, event
+=======
+from sqlalchemy import create_engine, text
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 from sqlalchemy.engine import Engine
 
 
@@ -27,6 +34,7 @@ def get_database_url(database_url: str | None = None) -> str:
 
 
 def get_engine(database_url: str | None = None, **kwargs) -> Engine:
+<<<<<<< HEAD
     url = get_database_url(database_url)
     if url.startswith("sqlite:"):
         connect_args = dict(kwargs.pop("connect_args", {}))
@@ -42,6 +50,9 @@ def get_engine(database_url: str | None = None, **kwargs) -> Engine:
 
         return engine
     return create_engine(url, **kwargs)
+=======
+    return create_engine(get_database_url(database_url), **kwargs)
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 
 
 def init_db(database_url: str | None = None) -> Engine:
@@ -52,6 +63,7 @@ def init_db(database_url: str | None = None) -> Engine:
     if not schema.exists():
         raise FileNotFoundError(f"ModelTrace database schema not found: {schema}")
 
+<<<<<<< HEAD
     schema_sql = schema.read_text(encoding="utf-8")
     if engine.dialect.name == "sqlite":
         schema_sql = re.sub(
@@ -69,4 +81,8 @@ def init_db(database_url: str | None = None) -> Engine:
     else:
         with engine.begin() as connection:
             connection.exec_driver_sql(schema_sql)
+=======
+    with engine.begin() as connection:
+        connection.exec_driver_sql(schema.read_text(encoding="utf-8"))
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
     return engine

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+<<<<<<< HEAD
 from datetime import date, datetime, time
 import ipaddress
 import json
@@ -34,6 +35,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import IntegrityError, StatementError
 from sqlalchemy.sql.schema import Column
+=======
+import json
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from sqlalchemy import text
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 
 from ..db import get_engine
 from .queries import QueryEngine
@@ -42,6 +52,7 @@ from .schemas import (
     ReproducibilityCheckRequest, RunCreateRequest,
 )
 
+<<<<<<< HEAD
 ADMIN_TABLE_NAMES = (
     "users",
     "projects",
@@ -62,21 +73,30 @@ ADMIN_TABLE_NAMES = (
     "audit_logs",
 )
 
+=======
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
         app.state.engine = get_engine()
         app.state.queries = QueryEngine(app.state.engine)
+<<<<<<< HEAD
         app.state.admin_tables = None
     except RuntimeError:
         app.state.engine = None
         app.state.queries = None
         app.state.admin_tables = None
+=======
+    except RuntimeError:
+        app.state.engine = None
+        app.state.queries = None
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
     yield
 
 
 app = FastAPI(title="ModelTrace API", version="0.1.0", lifespan=lifespan)
+<<<<<<< HEAD
 
 @app.get("/", include_in_schema=False)
 def root() -> RedirectResponse:
@@ -488,6 +508,19 @@ def admin_update_record(
         raise HTTPException(status_code=409, detail=f"Database constraint rejected the update: {exc.orig}") from exc
     except StatementError as exc:
         raise HTTPException(status_code=422, detail=f"Invalid record values: {exc.orig}") from exc
+=======
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/", include_in_schema=False)
+def root() -> RedirectResponse:
+    return RedirectResponse(url="/docs")
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 
 
 @app.get("/health")
@@ -696,6 +729,7 @@ def create_reproducibility_check(payload: ReproducibilityCheckRequest) -> dict[s
             {"entity_id": check_id, "description": "Recorded reproducibility check"},
         )
         return {"check_id": check_id}
+<<<<<<< HEAD
 
 
 app.mount(
@@ -703,3 +737,5 @@ app.mount(
     StaticFiles(directory=Path(__file__).resolve().parents[1] / "web", html=True),
     name="ui",
 )
+=======
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
