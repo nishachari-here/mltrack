@@ -25,17 +25,15 @@ src/modeltrace/api/admin.py
 src/modeltrace/api/main.py
 src/modeltrace/api/queries.py
 src/modeltrace/api/schemas.py
-<<<<<<< HEAD
+src/modeltrace/api/static/index.html
 src/modeltrace/web/app.js
 src/modeltrace/web/index.html
+src/modeltrace/web/relationship.css
 src/modeltrace/web/styles.css
 tests/test_admin_api.py
 tests/test_api.py
+tests/test_db.py
 tests/test_demo_training.py
-tests/test_mlflow_sync.py
-=======
-src/modeltrace/api/static/index.html
-tests/test_admin_api.py
-tests/test_api.py
 tests/test_integrations.py
+tests/test_mlflow_sync.py
 tests/test_sdk.py

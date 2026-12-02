@@ -1,0 +1,249 @@
+MODELTRACE END-TO-END DEMO
+=========================
+
+This walkthrough exercises the local database, CLI, multi-model trainer, MLflow
+import, REST API, and browser UI. The demo uses a new directory under the
+Windows temporary folder so it does not overwrite modeltrace.db, mlruns.db, or
+artifacts in the repository.
+
+
+1. PREPARE THE ENVIRONMENT
+-------------------------
+
+Run PowerShell from the repository root. Python 3.10 or newer is required.
+
+    py -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install --upgrade pip
+    pip install -e ".[api,mlflow,openml,test,training]"
+
+The OpenML extra is included for trying the optional OpenML ETL later. OpenML
+ingestion is not part of this demo and requires network access.
+
+
+2. CREATE AN ISOLATED DEMO WORKSPACE AND DATABASE
+------------------------------------------------
+
+Still in the repository-root PowerShell window:
+
+    $RepoRoot = (Get-Location).Path
+    $DemoRoot = Join-Path $env:TEMP ("modeltrace-demo-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+    New-Item -ItemType Directory -Path $DemoRoot | Out-Null
+    Push-Location $DemoRoot
+    $env:DATABASE_URL = "sqlite:///modeltrace.db"
+
+Initialize the schema and confirm that the database is reachable:
+
+    modeltrace init
+    modeltrace status
+
+The initial status should report a connected database and zero rows in the
+ModelTrace tables.
+
+
+3. TRAIN AND IMPORT THE DEMO RUNS
+--------------------------------
+
+Train four classifiers on each of three built-in scikit-learn datasets:
+
+    python "$RepoRoot\train_model.py"
+
+Expected result: 12 completed MLflow runs (logistic regression, random forest,
+gradient boosting, and support vector classifiers over breast-cancer, iris,
+and wine datasets). Each run logs hyperparameters, evaluation metrics, an
+evaluation confusion matrix, a model artifact, and ModelTrace lineage tags.
+Training can take a few minutes. The MLflow database and artifacts are created
+inside $DemoRoot.
+
+Import those runs and their linked lineage into the isolated ModelTrace DB:
+
+    modeltrace sync-mlflow --uri sqlite:///mlruns.db
+    modeltrace status
+
+Expected result: 12 training runs and non-zero counts for associated users,
+projects, datasets, dataset versions, experiments, environments, metrics,
+models, model versions, deployments, reproducibility checks, and audit logs.
+The deployment entries are DEMO records; they do not represent live services.
+
+Run the import a second time to verify that already-imported MLflow run IDs are
+skipped:
+
+    modeltrace sync-mlflow --uri sqlite:///mlruns.db
+
+Expected result: zero new runs imported. Use the CLI to inspect a run after
+getting its ID from the REST API in the next section:
+
+    modeltrace inspect-run <training_run_id>
+
+The output includes the run, dataset, project, experiment, pipeline,
+environment, parameters, metrics, model versions, deployments, and
+reproducibility checks.
+
+
+4. START THE API AND OPEN THE WEB UI
+-----------------------------------
+
+In the same PowerShell window, while the current directory is still $DemoRoot:
+
+    modeltrace serve --host 127.0.0.1 --port 8000
+
+Leave this window running. Open these URLs in a browser:
+
+    http://127.0.0.1:8000/
+    http://127.0.0.1:8000/ui/
+    http://127.0.0.1:8000/docs
+
+The root URL redirects to the UI. In the UI:
+
+  1. Review the dashboard and available table counts.
+  2. Open the relationship web and follow table/foreign-key links.
+  3. Open tables such as projects, datasets, training_runs, metrics, and models.
+  4. Search, sort, page through rows, and try compound AND/OR filters.
+  5. Create or edit a record using the table form. Generated primary keys
+     cannot be supplied or edited; record deletion is not supported.
+
+The admin table endpoints are restricted to direct localhost clients. Do not
+expose this unauthenticated development UI/API through a public proxy.
+
+
+5. CHECK THE REST API
+--------------------
+
+Open a second PowerShell window. Set its paths to the values printed in the
+first window, activate the same environment, and select the demo directory:
+
+    $RepoRoot = "C:\path\to\mltrack"
+    $DemoRoot = "C:\path\to\the\printed\modeltrace-demo-folder"
+    . "$RepoRoot\.venv\Scripts\Activate.ps1"
+    Set-Location $DemoRoot
+    $env:DATABASE_URL = "sqlite:///modeltrace.db"
+
+Check service health and the main read endpoints:
+
+    Invoke-RestMethod http://127.0.0.1:8000/health
+    $projects = Invoke-RestMethod http://127.0.0.1:8000/projects
+    $datasets = Invoke-RestMethod http://127.0.0.1:8000/datasets
+    $runs = Invoke-RestMethod http://127.0.0.1:8000/runs
+    $models = Invoke-RestMethod http://127.0.0.1:8000/models
+
+Expected result: the health response reports a connected database, and the
+collections contain imported demo records. Read an individual run and its
+lineage:
+
+    $run = $runs | Select-Object -First 1
+    Invoke-RestMethod "http://127.0.0.1:8000/runs/$($run.training_run_id)"
+    Invoke-RestMethod "http://127.0.0.1:8000/lineage/run/$($run.training_run_id)"
+
+Read related dataset, experiment, and model versions:
+
+    $dataset = $datasets | Select-Object -First 1
+    Invoke-RestMethod "http://127.0.0.1:8000/datasets/$($dataset.dataset_id)/versions"
+    $project = $projects | Select-Object -First 1
+    $experiments = Invoke-RestMethod "http://127.0.0.1:8000/projects/$($project.project_id)/experiments"
+    $experiment = $experiments | Select-Object -First 1
+    Invoke-RestMethod "http://127.0.0.1:8000/runs?experiment_id=$($experiment.experiment_id)"
+    $model = $models | Select-Object -First 1
+    $versions = Invoke-RestMethod "http://127.0.0.1:8000/models/$($model.model_id)/versions"
+    $modelVersion = $versions | Select-Object -First 1
+    Invoke-RestMethod "http://127.0.0.1:8000/lineage/model/$($modelVersion.model_version_id)"
+
+Use the interactive Swagger page at /docs to try additional filters and
+requests. Read endpoints also include GET /datasets/{dataset_id}/versions,
+GET /runs (experiment_id, status, and dataset_version_id filters), and
+GET /models/{model_id}/versions.
+
+
+6. EXERCISE LIFECYCLE WRITES AND AUDIT LOGGING
+----------------------------------------------
+
+The following examples use the imported experiment and model version from the
+previous section. Each can also be run from Swagger at /docs.
+
+Register a dataset version:
+
+    $datasetBody = @{
+        name = "manual-api-demo"
+        description = "Dataset registered during the local API walkthrough"
+        data_type = "tabular"
+        version_no = "1"
+        hash = "manual-api-demo-hash-v1"
+        statistics = @{ rows = 4; features = 2 }
+        storage_path = "demo://manual-api-demo"
+    } | ConvertTo-Json -Depth 10
+    $registered = Invoke-RestMethod -Method Post `
+        -Uri http://127.0.0.1:8000/datasets/register `
+        -ContentType "application/json" -Body $datasetBody
+
+Create a run with parameters and metrics:
+
+    $runBody = @{
+        experiment_id = $experiment.experiment_id
+        dataset_version_id = $registered.dataset_version_id
+        status = "FINISHED"
+        hyperparameters = @{ demo_parameter = "1" }
+        metrics = @{ accuracy = 0.95; f1 = 0.94 }
+    } | ConvertTo-Json -Depth 10
+    $createdRun = Invoke-RestMethod -Method Post `
+        -Uri http://127.0.0.1:8000/runs `
+        -ContentType "application/json" -Body $runBody
+
+Create a deployment record and change its status:
+
+    $deploymentBody = @{
+        model_version_id = $modelVersion.model_version_id
+        deployment_name = "Local demo deployment"
+        endpoint_uri = "demo://not-a-live-endpoint"
+        status = "DEMO"
+    } | ConvertTo-Json -Depth 10
+    $deployment = Invoke-RestMethod -Method Post `
+        -Uri http://127.0.0.1:8000/deployments `
+        -ContentType "application/json" -Body $deploymentBody
+    $statusBody = @{ status = "INACTIVE" } | ConvertTo-Json
+    Invoke-RestMethod -Method Patch `
+        -Uri "http://127.0.0.1:8000/deployments/$($deployment.deployment_id)/status" `
+        -ContentType "application/json" -Body $statusBody
+
+Record a reproducibility check against the created run:
+
+    $checkBody = @{
+        training_run_id = $createdRun.training_run_id
+        is_reproducible = $true
+        missing_components = $null
+    } | ConvertTo-Json -Depth 10
+    Invoke-RestMethod -Method Post `
+        -Uri http://127.0.0.1:8000/reproducibility-checks `
+        -ContentType "application/json" -Body $checkBody
+
+Re-read the run and its lineage. The run detail should include the values
+submitted above; lineage should include the associated records. Deployment and
+reproducibility writes each create audit-log entries.
+
+
+7. RUN AUTOMATED VALIDATION
+---------------------------
+
+Stop the API with Ctrl+C in the server window, return to the repository root,
+and run the focused project test suite:
+
+    Set-Location $RepoRoot
+    python -m pytest -q
+
+Expected result: all tests pass. Tests cover database initialization and
+foreign keys, SDK lineage and failure handling, framework helpers, MLflow
+sync/idempotency, demo metrics, API behavior, and local-only table editing.
+
+
+8. OPTIONAL ETL AND CLEANUP
+--------------------------
+
+OpenML ingestion is an optional network-dependent operation, not required for
+the demo:
+
+    python "$RepoRoot\etl\ingest_openml.py"
+
+The OpenML and sample-lineage ETL scripts may add duplicate records if run
+again. Do not use them when a clean repeatable demo database is desired.
+
+The isolated database, MLflow store, and artifacts are all under $DemoRoot.
+After stopping the server and leaving the directory (Pop-Location), remove
+that exact generated demo directory only if you no longer need its data.

@@ -9,11 +9,8 @@ Requires-Dist: python-dotenv>=1.0
 Requires-Dist: pandas>=2.0
 Provides-Extra: mlflow
 Requires-Dist: mlflow>=2.0; extra == "mlflow"
-<<<<<<< HEAD
 Requires-Dist: scikit-learn>=1.3; extra == "mlflow"
 Requires-Dist: skops>=0.10; extra == "mlflow"
-=======
->>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 Provides-Extra: openml
 Requires-Dist: openml>=0.15; extra == "openml"
 Provides-Extra: api

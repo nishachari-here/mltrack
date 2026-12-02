@@ -1,0 +1,24 @@
+artifact_path: file:///C:/Users/nithy/repo/mltrack/mlruns/2/models/m-5b15b12ef03f4936a937935d4c119041/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.skops
+    predict_fn: predict
+    python_version: 3.12.3
+  sklearn:
+    code: null
+    pickled_model: model.skops
+    serialization_format: skops
+    sklearn_version: 1.9.1
+    skops_trusted_types:
+    - sklearn.tree._tree.Tree
+mlflow_version: 3.18.0
+model_id: m-5b15b12ef03f4936a937935d4c119041
+model_size_bytes: 7638672
+model_uuid: m-5b15b12ef03f4936a937935d4c119041
+prompts: null
+run_id: 580f8d48e1234fc8ba06a2d83a2b5285
+utc_time_created: '2026-12-02 17:18:07.278769'
