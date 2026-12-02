@@ -126,14 +126,24 @@
 
         <section class="view-panel graph-view hidden" id="graph-view">
           <div class="page-heading table-page-heading">
-            <div><div class="eyebrow"><span class="eyebrow-dot"></span> DATA RELATIONSHIPS</div><h1>Relationship web</h1><p>Explore every table, its records, and the foreign-key links connecting your data.</p></div>
+            <div><div class="eyebrow"><span class="eyebrow-dot"></span> DATA RELATIONSHIPS</div><h1>Relationship web</h1><p>Filter to a record, then trace its actual row-level foreign-key connections.</p></div>
             <button class="secondary-button" id="graph-refresh">↻ Refresh graph</button>
           </div>
           <div class="graph-summary" id="graph-summary">Loading table relationships…</div>
+          <form class="graph-filter" id="graph-filter">
+            <label>Start table
+              <select id="graph-table" required></select>
+            </label>
+            <label>Record ID
+              <input id="graph-record-id" type="text" inputmode="numeric" placeholder="Enter a primary-key value" required>
+            </label>
+            <button class="primary-button" type="submit">Show connections</button>
+            <span class="graph-filter-error hidden" id="graph-filter-error" role="alert"></span>
+          </form>
           <div class="graph-layout">
             <div class="surface graph-surface">
               <div class="graph-toolbar">
-                <span><i class="graph-legend-line"></i> Foreign-key relationship</span>
+                <span><i class="graph-legend-line"></i> Row-level foreign-key link</span>
                 <div><button class="graph-zoom" id="graph-zoom-out" aria-label="Zoom out">−</button><button class="graph-zoom" id="graph-zoom-in" aria-label="Zoom in">＋</button><button class="graph-fit" id="graph-fit">Fit view</button></div>
               </div>
               <div class="graph-canvas" id="graph-canvas">
@@ -142,9 +152,9 @@
             </div>
             <aside class="surface graph-details" id="graph-details">
               <span class="section-kicker">HOW TO EXPLORE</span>
-              <h2>Connected data</h2>
-              <p>Each node is a database table. Its size reflects the number of records; connecting lines show foreign-key relationships.</p>
-              <div class="graph-detail-note">Select a table node to browse its records and apply detailed filters.</div>
+              <h2>Connected records</h2>
+              <p>Choose a table and primary-key value to see that row and records actually connected to it through foreign keys.</p>
+              <div class="graph-detail-note">The view follows up to two foreign-key links from the selected record.</div>
               <div class="graph-detail-counts" id="graph-detail-counts"></div>
             </aside>
           </div>

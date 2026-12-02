@@ -348,6 +348,132 @@ def admin_relationships() -> dict[str, Any]:
     }
 
 
+@app.get("/admin/relationships/records", dependencies=[Depends(_require_local_admin)])
+def admin_relationship_records(
+    table_name: str = Query(alias="table"),
+    record_id: str = Query(...),
+) -> dict[str, Any]:
+    tables = _get_admin_tables()
+    table = tables.get(table_name)
+    if table is None:
+        raise HTTPException(status_code=404, detail="Unknown table")
+    primary_key = _primary_key(table)
+    key_value = _primary_key_value(primary_key, record_id)
+    max_depth = 2
+    max_nodes = 100
+
+    def node_id(node_table: Table, record: Any) -> str:
+        value = record[_primary_key(node_table).name]
+        return f"{node_table.name}:{json.dumps(value, default=str)}"
+
+    with app.state.engine.connect() as connection:
+        root = connection.execute(
+            select(table).where(primary_key == key_value)
+        ).mappings().first()
+        if root is None:
+            raise HTTPException(status_code=404, detail="Record not found")
+
+        root_record = dict(root)
+        root_id = node_id(table, root_record)
+        nodes = {
+            root_id: {
+                "id": root_id,
+                "table": table.name,
+                "primary_key": primary_key.name,
+                "value": root_record[primary_key.name],
+                "depth": 0,
+            }
+        }
+        queue = [(table, root_record, 0)]
+        edges: dict[tuple[str, str, str, str], dict[str, str]] = {}
+        truncated = False
+
+        while queue:
+            current_table, current_record, depth = queue.pop(0)
+            if depth >= max_depth:
+                continue
+            current_id = node_id(current_table, current_record)
+            linked_records: list[tuple[Table, Any, str, str, bool]] = []
+
+            for column in current_table.columns:
+                for foreign_key in column.foreign_keys:
+                    target_parts = foreign_key.target_fullname.rsplit(".", 1)
+                    target_table_name = target_parts[0].split(".")[-1]
+                    target_column_name = target_parts[-1]
+                    target_table = tables.get(target_table_name)
+                    value = current_record[column.name]
+                    if target_table is None or value is None:
+                        continue
+                    parent = connection.execute(
+                        select(target_table)
+                        .where(target_table.c[target_column_name] == value)
+                        .limit(1)
+                    ).mappings().first()
+                    if parent is not None:
+                        linked_records.append((
+                            target_table, parent, column.name, target_column_name, True,
+                        ))
+
+            for child_table in tables.values():
+                for child_column in child_table.columns:
+                    for foreign_key in child_column.foreign_keys:
+                        target_parts = foreign_key.target_fullname.rsplit(".", 1)
+                        target_table_name = target_parts[0].split(".")[-1]
+                        target_column_name = target_parts[-1]
+                        if target_table_name != current_table.name:
+                            continue
+                        value = current_record[target_column_name]
+                        if value is None:
+                            continue
+                        remaining = max_nodes - len(nodes)
+                        children = connection.execute(
+                            select(child_table)
+                            .where(child_column == value)
+                            .limit(remaining + 1)
+                        ).mappings().all()
+                        if len(children) > remaining:
+                            truncated = True
+                        for child in children:
+                            linked_records.append((
+                                child_table, child, child_column.name, target_column_name, False,
+                            ))
+
+            for linked_table, linked_row, from_column, to_column, from_is_current in linked_records:
+                linked_record = dict(linked_row)
+                linked_id = node_id(linked_table, linked_record)
+                if linked_id not in nodes:
+                    if len(nodes) >= max_nodes:
+                        truncated = True
+                        continue
+                    nodes[linked_id] = {
+                        "id": linked_id,
+                        "table": linked_table.name,
+                        "primary_key": _primary_key(linked_table).name,
+                        "value": linked_record[_primary_key(linked_table).name],
+                        "depth": depth + 1,
+                    }
+                    queue.append((linked_table, linked_record, depth + 1))
+
+                if from_is_current:
+                    from_id, to_id = current_id, linked_id
+                else:
+                    from_id, to_id = linked_id, current_id
+                edge_key = (from_id, to_id, from_column, to_column)
+                edges[edge_key] = {
+                    "from_id": from_id,
+                    "from_column": from_column,
+                    "to_id": to_id,
+                    "to_column": to_column,
+                }
+
+    return {
+        "root_id": root_id,
+        "nodes": list(nodes.values()),
+        "relationships": list(edges.values()),
+        "truncated": truncated,
+    }
+
+
 @app.get("/admin/tables/{table_name}/schema", dependencies=[Depends(_require_local_admin)])
 def admin_table_schema(table_name: str) -> dict[str, Any]:
     table = _get_admin_table(table_name)

@@ -150,3 +150,69 @@ def test_admin_table_api_rejects_non_local_clients(tmp_path, monkeypatch):
         assert "localhost" in response.json()["detail"]
 
     engine.dispose()
+
+
+def test_admin_record_relationships_return_only_rows_connected_to_selected_record(tmp_path, monkeypatch):
+    database_path = tmp_path / "record-relationships.db"
+    url = f"sqlite:///{database_path}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    engine = create_engine(url)
+
+    with engine.begin() as connection:
+        connection.execute(text("""
+            CREATE TABLE datasets (
+                dataset_id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL
+            )
+        """))
+        connection.execute(text("""
+            CREATE TABLE dataset_versions (
+                dataset_version_id INTEGER PRIMARY KEY,
+                dataset_id INTEGER REFERENCES datasets(dataset_id),
+                version_no TEXT NOT NULL
+            )
+        """))
+        connection.execute(text("""
+            CREATE TABLE training_runs (
+                training_run_id INTEGER PRIMARY KEY,
+                dataset_version_id INTEGER REFERENCES dataset_versions(dataset_version_id)
+            )
+        """))
+        connection.execute(text("""
+            CREATE TABLE metrics (
+                metric_id INTEGER PRIMARY KEY,
+                training_run_id INTEGER REFERENCES training_runs(training_run_id)
+            )
+        """))
+        connection.execute(text("INSERT INTO datasets VALUES (3, 'connected'), (4, 'unrelated')"))
+        connection.execute(text("INSERT INTO dataset_versions VALUES (7, 3, '1'), (8, 4, '1')"))
+        connection.execute(text("INSERT INTO training_runs VALUES (1, 7), (2, 8)"))
+        connection.execute(text("INSERT INTO metrics VALUES (11, 1), (12, 2)"))
+
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        response = client.get(
+            "/admin/relationships/records",
+            params={"table": "training_runs", "record_id": "1"},
+        )
+        assert response.status_code == 200
+        graph = response.json()
+        assert {(node["table"], node["value"], node["depth"]) for node in graph["nodes"]} == {
+            ("training_runs", 1, 0),
+            ("dataset_versions", 7, 1),
+            ("metrics", 11, 1),
+            ("datasets", 3, 2),
+        }
+        assert {
+            (edge["from_id"], edge["from_column"], edge["to_id"], edge["to_column"])
+            for edge in graph["relationships"]
+        } == {
+            ("training_runs:1", "dataset_version_id", "dataset_versions:7", "dataset_version_id"),
+            ("metrics:11", "training_run_id", "training_runs:1", "training_run_id"),
+            ("dataset_versions:7", "dataset_id", "datasets:3", "dataset_id"),
+        }
+        assert client.get(
+            "/admin/relationships/records",
+            params={"table": "training_runs", "record_id": "999"},
+        ).status_code == 404
+
+    engine.dispose()

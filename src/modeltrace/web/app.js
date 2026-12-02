@@ -15,6 +15,7 @@ const state = {
   sortBy: "",
   sortOrder: "asc",
   relationships: null,
+  graphRoot: null,
   graphZoom: 1,
   graphPan: { x: 0, y: 0 },
   view: "overview",
@@ -167,60 +168,88 @@ function renderRelationships(data) {
   const tables = data.tables || [];
   const relationships = data.relationships || [];
   document.querySelector("#graph-summary").textContent =
-    `${tables.length} tables · ${tables.reduce((sum, table) => sum + Number(table.count || 0), 0).toLocaleString()} records · ${relationships.length} foreign-key relationships`;
-  document.querySelector("#graph-detail-counts").innerHTML = [...tables]
-    .sort((left, right) => Number(right.count) - Number(left.count))
-    .slice(0, 5)
-    .map((table) => `<button class="graph-count-row" data-open-table="${escapeHtml(table.name)}"><span>${escapeHtml(prettyName(table.name))}</span><strong>${Number(table.count).toLocaleString()}</strong></button>`)
-    .join("");
-  document.querySelectorAll("#graph-detail-counts [data-open-table]").forEach((button) => {
-    button.addEventListener("click", () => selectTable(button.dataset.openTable));
-  });
+    `${tables.length} tables · ${relationships.length} foreign-key relationships · choose a table and record ID to view connected rows`;
+  if (state.graphRoot && !tables.some((table) => table.name === state.graphRoot.table)) {
+    state.graphRoot = null;
+  }
+  const tableSelect = document.querySelector("#graph-table");
+  const previousTable = tableSelect.value;
+  tableSelect.innerHTML = tables.map((table) =>
+    `<option value="${escapeHtml(table.name)}">${escapeHtml(prettyName(table.name))}</option>`
+  ).join("");
+  const selectedTable = tables.some((table) => table.name === previousTable)
+    ? previousTable
+    : tables.some((table) => table.name === "training_runs") ? "training_runs" : tables[0]?.name;
+  if (selectedTable) tableSelect.value = selectedTable;
+  const submitButton = document.querySelector("#graph-filter button[type='submit']");
+  submitButton.disabled = !tables.length;
   if (!tables.length) {
     document.querySelector("#graph-canvas").innerHTML = '<div class="graph-loading">No tables are available. Initialize the database schema first.</div>';
     return;
   }
+  if (!state.graphRoot) {
+    document.querySelector("#graph-canvas").innerHTML =
+      '<div class="graph-loading">Choose a table and enter a record ID to display its connected records.</div>';
+    document.querySelector("#graph-detail-counts").innerHTML = "";
+  }
+}
 
-  const width = 1180;
-  const height = 800;
-  const centerX = width / 2;
-  const centerY = height / 2;
-  const positions = new Map();
-  const degree = new Map(tables.map((table) => [table.name, 0]));
-  relationships.forEach((edge) => {
-    degree.set(edge.from_table, (degree.get(edge.from_table) || 0) + 1);
-    degree.set(edge.to_table, (degree.get(edge.to_table) || 0) + 1);
+function renderRecordRelationships(data) {
+  const nodes = data.nodes || [];
+  const relationships = data.relationships || [];
+  const tableNames = new Map((state.relationships?.tables || []).map((table) => [table.name, table.name]));
+  const groupedNodes = new Map();
+  nodes.forEach((node) => {
+    if (!groupedNodes.has(node.depth)) groupedNodes.set(node.depth, []);
+    groupedNodes.get(node.depth).push(node);
   });
-  const orderedTables = [...tables].sort((left, right) => degree.get(right.name) - degree.get(left.name));
-  orderedTables.forEach((table, index) => {
-    const angle = -Math.PI / 2 + (index * Math.PI * 2) / orderedTables.length;
-    positions.set(table.name, {
-      x: centerX + Math.cos(angle) * 425,
-      y: centerY + Math.sin(angle) * 285,
+  const width = 1120;
+  const columnX = [155, 560, 965];
+  const largestColumn = Math.max(1, ...[...groupedNodes.values()].map((group) => group.length));
+  const height = Math.max(620, largestColumn * 100);
+  const positions = new Map();
+  groupedNodes.forEach((group, depth) => {
+    group.forEach((node, index) => {
+      positions.set(node.id, {
+        x: columnX[depth] || columnX[columnX.length - 1],
+        y: ((index + 1) * height) / (group.length + 1),
+      });
     });
   });
 
   const edgeMarkup = relationships.map((edge) => {
-    const from = positions.get(edge.from_table);
-    const to = positions.get(edge.to_table);
+    const from = positions.get(edge.from_id);
+    const to = positions.get(edge.to_id);
     if (!from || !to) return "";
-    const label = `${prettyName(edge.from_table)}.${edge.from_column} → ${prettyName(edge.to_table)}.${edge.to_column}`;
-    return `<line class="graph-edge" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}"><title>${escapeHtml(label)}</title></line>`;
+    const fromNode = nodes.find((node) => node.id === edge.from_id);
+    const toNode = nodes.find((node) => node.id === edge.to_id);
+    const label = `${prettyName(fromNode.table)}.${edge.from_column} → ${prettyName(toNode.table)}.${edge.to_column}`;
+    const direction = Math.sign(to.x - from.x) || 1;
+    return `<line class="graph-edge" x1="${from.x + direction * 84}" y1="${from.y}" x2="${to.x - direction * 91}" y2="${to.y}" marker-end="url(#relationship-arrow)"><title>${escapeHtml(label)}</title></line>`;
   }).join("");
-  const nodeMarkup = tables.map((table) => {
-    const point = positions.get(table.name);
-    const label = prettyName(table.name);
-    const shownLabel = label.length > 21 ? `${label.slice(0, 19)}…` : label;
-    const count = Number(table.count || 0).toLocaleString();
-    return `<g class="graph-node" data-graph-table="${escapeHtml(table.name)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(label)}, ${escapeHtml(count)} records">
-      <rect x="${point.x - 75}" y="${point.y - 31}" width="150" height="62" rx="12"></rect>
-      <text class="graph-node-title" x="${point.x}" y="${point.y - 3}" text-anchor="middle">${escapeHtml(shownLabel)}</text>
-      <text class="graph-node-count" x="${point.x}" y="${point.y + 16}" text-anchor="middle">${escapeHtml(count)} records</text>
+  const nodeMarkup = nodes.map((node) => {
+    const point = positions.get(node.id);
+    const label = prettyName(node.table);
+    const recordId = `${node.primary_key}: ${node.value}`;
+    return `<g class="graph-node" data-graph-table="${escapeHtml(node.table)}" data-graph-record-id="${escapeHtml(node.value)}" role="button" tabindex="0" aria-label="Show connections from ${escapeHtml(label)} record ${escapeHtml(node.value)}">
+      <rect x="${point.x - 84}" y="${point.y - 30}" width="168" height="60" rx="10"></rect>
+      <text class="graph-node-title" x="${point.x}" y="${point.y - 5}" text-anchor="middle">${escapeHtml(label)}</text>
+      <text class="graph-node-count" x="${point.x}" y="${point.y + 14}" text-anchor="middle">${escapeHtml(recordId)}</text>
     </g>`;
   }).join("");
-  document.querySelector("#graph-canvas").innerHTML = `<svg class="relationship-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Database table relationship graph">
+  document.querySelector("#graph-canvas").innerHTML = `<svg class="relationship-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Connected database records">
+    <defs><marker id="relationship-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#aaa7d8"></path></marker></defs>
     <g id="graph-world" transform="${graphTransform()}"><g class="graph-edges">${edgeMarkup}</g><g class="graph-nodes">${nodeMarkup}</g></g>
   </svg>`;
+  const counts = new Map();
+  nodes.forEach((node) => counts.set(node.table, (counts.get(node.table) || 0) + 1));
+  document.querySelector("#graph-detail-counts").innerHTML = [...counts]
+    .map(([tableName, count]) => `<div class="graph-count-row"><span>${escapeHtml(prettyName(tableNames.get(tableName) || tableName))}</span><strong>${count}</strong></div>`)
+    .join("");
+  const root = nodes.find((node) => node.id === data.root_id);
+  const rootLabel = root ? `${prettyName(root.table)} ${root.primary_key}=${root.value}` : "selected record";
+  document.querySelector("#graph-summary").textContent =
+    `${nodes.length} connected records · ${relationships.length} foreign-key links from ${rootLabel}${data.truncated ? " · graph limited to 100 records" : ""}`;
   const svg = document.querySelector(".relationship-svg");
   let drag = null;
   svg.addEventListener("pointerdown", (event) => {
@@ -244,7 +273,14 @@ function renderRelationships(data) {
     zoomGraph(event.deltaY < 0 ? 0.1 : -0.1);
   }, { passive: false });
   svg.querySelectorAll("[data-graph-table]").forEach((node) => {
-    const open = () => selectTable(node.dataset.graphTable);
+    const graphNode = nodes.find((record) => record.table === node.dataset.graphTable
+      && String(record.value) === node.dataset.graphRecordId);
+    const open = () => {
+      if (!graphNode) return;
+      document.querySelector("#graph-table").value = graphNode.table;
+      document.querySelector("#graph-record-id").value = graphNode.value;
+      loadRecordRelationships(graphNode.table, String(graphNode.value));
+    };
     node.addEventListener("click", open);
     node.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -255,13 +291,39 @@ function renderRelationships(data) {
   });
 }
 
+async function loadRecordRelationships(tableName, recordId) {
+  const canvas = document.querySelector("#graph-canvas");
+  const errorMessage = document.querySelector("#graph-filter-error");
+  const submitButton = document.querySelector("#graph-filter button[type='submit']");
+  errorMessage.classList.add("hidden");
+  submitButton.disabled = true;
+  canvas.innerHTML = '<div class="graph-loading"><span class="spinner"></span> Loading connected records…</div>';
+  try {
+    const params = new URLSearchParams({ table: tableName, record_id: recordId });
+    const data = await api(`/admin/relationships/records?${params}`);
+    state.graphRoot = { table: tableName, recordId };
+    renderRecordRelationships(data);
+  } catch (error) {
+    state.graphRoot = null;
+    canvas.innerHTML = `<div class="graph-loading graph-error">${escapeHtml(error.message)}</div>`;
+    errorMessage.textContent = error.message;
+    errorMessage.classList.remove("hidden");
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
 async function loadRelationships() {
   const canvas = document.querySelector("#graph-canvas");
   try {
     const data = await api("/admin/relationships");
     renderRelationships(data);
+    if (state.graphRoot) {
+      await loadRecordRelationships(state.graphRoot.table, state.graphRoot.recordId);
+    }
   } catch (error) {
     state.relationships = null;
+    state.graphRoot = null;
     document.querySelector("#graph-summary").textContent = "Could not load table relationships.";
     canvas.innerHTML = `<div class="graph-loading graph-error">${escapeHtml(error.message)}</div>`;
   }
@@ -808,6 +870,12 @@ document.querySelector("#apply-filters").addEventListener("click", async () => {
     elements.filterError.textContent = error.message;
     elements.filterError.classList.remove("hidden");
   }
+});
+document.querySelector("#graph-filter").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const tableName = document.querySelector("#graph-table").value;
+  const recordId = document.querySelector("#graph-record-id").value.trim();
+  if (tableName && recordId) await loadRecordRelationships(tableName, recordId);
 });
 document.querySelector("#graph-refresh").addEventListener("click", loadRelationships);
 document.querySelector("#graph-zoom-in").addEventListener("click", () => zoomGraph(0.15));
