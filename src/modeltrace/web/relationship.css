@@ -166,6 +166,49 @@
   font-size: 10px;
 }
 
+.graph-filter {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid #e9ecf1;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.graph-filter label {
+  display: grid;
+  gap: 5px;
+  color: #747f90;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.graph-filter select,
+.graph-filter input {
+  width: 220px;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid #e6e9ef;
+  border-radius: 6px;
+  outline: 0;
+  color: #4a566a;
+  background: #fff;
+  font: inherit;
+}
+
+.graph-filter select:focus,
+.graph-filter input:focus {
+  border-color: #aaa5e8;
+  box-shadow: 0 0 0 3px #7169d510;
+}
+
+.graph-filter-error {
+  color: #b74954;
+  font-size: 9px;
+}
+
 .graph-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 245px;
@@ -248,8 +291,8 @@
 
 .graph-edge {
   stroke: #b9b6dd;
-  stroke-width: 1.5;
-  opacity: .7;
+  stroke-width: 1.7;
+  opacity: .8;
 }
 
 .graph-node {
@@ -363,6 +406,16 @@
 }
 
 @media (max-width: 720px) {
+  .graph-filter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .graph-filter select,
+  .graph-filter input {
+    width: 100%;
+  }
+
   .filter-panel-top,
   .filter-panel-bottom {
     align-items: stretch;
