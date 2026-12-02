@@ -1,3 +1,10 @@
+<<<<<<< HEAD
+from modeltrace.db import init_db
+
+def initialize_database():
+    init_db()
+    print("Database tables initialized.")
+=======
 import os
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
@@ -23,6 +30,7 @@ def initialize_database():
         connection.commit()
         
     print("Database tables successfully created on Aiven!")
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
 
 if __name__ == "__main__":
     initialize_database()

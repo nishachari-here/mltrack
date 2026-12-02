@@ -44,8 +44,14 @@ def test_health_and_dataset_registration(tmp_path, monkeypatch):
     with TestClient(app) as client:
         root_response = client.get("/", follow_redirects=False)
         assert root_response.status_code == 307
+<<<<<<< HEAD
+        assert root_response.headers["location"] == "/ui/"
+        assert client.get("/health").status_code == 200
+        assert "ModelTrace" in client.get("/ui/").text
+=======
         assert root_response.headers["location"] == "/docs"
         assert client.get("/health").status_code == 200
+>>>>>>> 5eba4a13db616db22cdc27164eb83a9bbc9e969b
         assert client.get("/projects").json() == []
         response = client.post("/datasets/register", json={
             "name": "iris",

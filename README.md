@@ -1,11 +1,10 @@
 # mltrack
 
-ModelTrace is an ML experiment-tracking project. It includes a PostgreSQL schema, a Python package, a REST API for querying lineage and tracking deployments, and a command-line interface.
+ModelTrace is an ML experiment-tracking project. It includes a local SQLite database by default, a Python package, a REST API for querying lineage and tracking deployments, and a command-line interface.
 
 ## Requirements
 
 - Python 3.10 or newer
-- PostgreSQL (local or hosted)
 
 ## Set up the Python environment
 
@@ -30,27 +29,21 @@ pip install -e ".[mlflow,openml,test]"
 pip install -r requirements.txt
 ```
 
-## Configure PostgreSQL
+## Configure the database
 
-Create a PostgreSQL database and user, or obtain the connection details for a hosted PostgreSQL instance. For a local installation with `psql` available, you can create a database with:
-
-```powershell
-psql -U postgres -c "CREATE DATABASE mltrack;"
-```
-
-The initializer reads `DATABASE_URL` from a `.env` file in the repository root. Create that file if it does not exist, or add/update the variable if it already exists:
+The default setup uses a local SQLite file named `modeltrace.db` in the repository root. Set the following in `.env`:
 
 ```dotenv
-DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<database>
+DATABASE_URL=sqlite:///modeltrace.db
 ```
 
-For example, a local connection might use `localhost` as the host and `mltrack` as the database name. Replace all placeholders with your actual PostgreSQL credentials. For a hosted database that requires TLS, append `?sslmode=require` to the URL:
+No database server or credentials are required. The file is created automatically when the schema is initialized. To use a PostgreSQL database instead, set `DATABASE_URL` to its connection URL:
 
 ```dotenv
 DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<database>?sslmode=require
 ```
 
-If the username or password contains URL-reserved characters (such as `@`, `:`, `/`, or `#`), percent-encode those characters in the connection URL. Keep `.env` private; do not commit database credentials.
+Keep database credentials private if you switch to PostgreSQL.
 
 ## Initialize the database
 
@@ -67,7 +60,7 @@ The existing initializer script is also available:
 python .\database\init_db.py
 ```
 
-The initializer applies `database/schema.sql`, which uses repeatable table creation and adds run-environment and feature-set dataset-version relationships used by lineage queries.
+The initializer applies `database/schema.sql`, which uses repeatable table creation and adds run-environment and feature-set dataset-version relationships used by lineage queries. SQLite setup enables foreign-key enforcement and translates the schema's PostgreSQL serial/JSON types appropriately.
 
 If you initialized the database before those relationships were added, run `modeltrace init` again before inspecting runs so the schema migrations are applied.
 
@@ -80,6 +73,18 @@ modeltrace serve
 ```
 
 The server listens on `http://127.0.0.1:8000` by default. Interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Use `modeltrace serve --host 0.0.0.0 --port 8000` to configure the bind address and port.
+
+## Frontend  
+
+The ModelTrace web workspace is as served by the same FastAPI application at `http://127.0.0.1:8000/ui/`. It provides a dashboard, a clickable relationship web for all database tables and their foreign keys, searchable and paginated table views, and create/edit forms backed by the `/admin/tables` API. Table views support column sorting and compound AND/OR filters with text matching, comparisons, ranges, lists, and null/blank checks. Existing CLI commands, package methods, and API routes remain available.
+
+Table browsing and editing require no separate login when connecting directly from localhost. The admin table endpoints reject non-local clients; don't expose them through a public reverse proxy without adding suitable authentication at that proxy. Run the server on localhost for personal use:
+
+```powershell
+modeltrace serve --host 127.0.0.1
+```
+
+The table API supports create and edit only; generated primary keys are read-only and deletes are not provided. Keep the API on localhost unless remote access is protected by an authentication layer.
 
 Read endpoints:
 
@@ -100,9 +105,32 @@ Lifecycle endpoints: `POST /datasets/register`, `POST /runs`, `POST /deployments
 - `modeltrace sync-mlflow --uri sqlite:///mlruns.db` runs the existing MLflow ETL importer.
 - `modeltrace inspect-run <run_id>` prints the run's lineage.
 
+## Run the multi-model demo
+
+After installing the `mlflow` extra, initialize the local database and run the demo:
+
+```powershell
+modeltrace init
+python .\train_model.py
+modeltrace sync-mlflow --uri sqlite:///mlruns.db
+modeltrace status
+```
+
+The trainer logs 12 runs: logistic regression, random forest, gradient boosting, and support vector classifiers on the breast-cancer, iris, and wine datasets. Each run has dataset/version and environment metadata, varying hyperparameters, model artifacts, confusion matrices, and evaluation metrics including accuracy, balanced accuracy, precision, recall, F1, ROC AUC, log loss, and per-class scores.
+
+Syncing imports linked users, projects, datasets and versions, feature sets, pipelines and versions, experiments, environments, runs, hyperparameters, metrics, models and versions, demo deployment records, reproducibility checks, and audit entries. Demo deployment records have `DEMO` status and no live endpoint. Re-running sync skips MLflow run IDs already imported.
+
+Use `GET /runs` or `modeltrace status` to see imported records, then inspect a particular lineage tree with `modeltrace inspect-run <training_run_id>`.
+
 ## Inspect table row counts
 
-To list PostgreSQL tables and their estimated live-row counts, run [etl/SELECT.pgsql](etl/SELECT.pgsql) with `psql` or open it in a PostgreSQL-aware editor:
+For the local SQLite database, inspect exact row counts with the CLI:
+
+```powershell
+modeltrace status
+```
+
+For PostgreSQL, estimated row counts can be listed with [etl/SELECT.pgsql](etl/SELECT.pgsql):
 
 ```sql
 SELECT
@@ -120,22 +148,19 @@ The values in `n_live_tup` are estimates maintained by PostgreSQL statistics and
 ## ETL scripts
 
 - `etl/ingest_openml.py` — Imports public datasets from OpenML.
-- `etl/ingest_mlflow.py` — Copies runs, parameters, and metrics from a local MLflow SQLite database into PostgreSQL.
+- `etl/ingest_mlflow.py` — Imports runs, parameters, metrics, and related lineage from a local MLflow SQLite database into PostgreSQL.
 - `etl/ingest_lineage.py` — Adds sample pipeline, environment, model, deployment, reproducibility, and audit lineage records.
 
-The database is hosted on Aiven, and `DATABASE_URL` points the scripts to that database. Do not rerun the ETL scripts if they have already been executed and the database contents are current; rerunning the current scripts may insert duplicate records.
+`DATABASE_URL` points the scripts to the configured database. The OpenML and sample-lineage ETL scripts may insert duplicate records if rerun.
 
-Only run an ETL script again after initializing a new/empty database or intentionally adding new source data:
+The multi-model demo can be run again; already-synced MLflow run IDs are skipped. The other ETL scripts may insert duplicates if rerun. Create the local MLflow tracking database and run the demo with:
 
 ```powershell
-& .\.venv\Scripts\python.exe .\etl\ingest_openml.py
-
-# Create mlruns.db before syncing local MLflow metadata.
 & .\.venv\Scripts\python.exe .\train_model.py
-& .\.venv\Scripts\python.exe .\etl\ingest_mlflow.py
-
-& .\.venv\Scripts\python.exe .\etl\ingest_lineage.py
+modeltrace sync-mlflow --uri sqlite:///mlruns.db
 ```
+
+Run the OpenML or sample-lineage scripts only when intentionally adding those records.
 
 ## Project files
 

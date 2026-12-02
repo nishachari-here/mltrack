@@ -1,0 +1,398 @@
+.filter-toggle {
+  min-height: 31px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 9px;
+}
+
+.filter-panel {
+  padding: 15px;
+  border: 1px solid #e9ecf1;
+  border-bottom: 0;
+  background: #fff;
+}
+
+.filter-panel-top,
+.filter-panel-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-panel-top > div {
+  display: grid;
+  gap: 4px;
+}
+
+.filter-panel-top strong {
+  color: #3d475a;
+  font-size: 11px;
+}
+
+.filter-panel-top small {
+  color: #929baa;
+  font-size: 9px;
+}
+
+.filter-logic-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #8993a2;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.filter-logic-label select,
+.filter-rule select,
+.filter-rule input {
+  min-width: 0;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid #e6e9ef;
+  border-radius: 6px;
+  outline: 0;
+  color: #4a566a;
+  background: #fff;
+  font-size: 10px;
+}
+
+.filter-logic-label select:focus,
+.filter-rule select:focus,
+.filter-rule input:focus {
+  border-color: #aaa5e8;
+  box-shadow: 0 0 0 3px #7169d510;
+}
+
+.filter-rules {
+  display: grid;
+  gap: 7px;
+  margin: 13px 0;
+}
+
+.filter-rule {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(145px, 1fr) minmax(150px, 1.2fr) 28px;
+  gap: 7px;
+}
+
+.filter-rule input,
+.filter-rule select {
+  width: 100%;
+}
+
+.remove-filter {
+  border: 1px solid #e8ebf0;
+  border-radius: 6px;
+  color: #8993a2;
+  background: #fff;
+  font-size: 16px;
+}
+
+.remove-filter:hover {
+  color: #c74e5b;
+  background: #fff7f7;
+}
+
+.filter-empty {
+  padding: 10px 0;
+  color: #9aa3b0;
+  font-size: 10px;
+}
+
+.filter-panel-bottom > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-link {
+  padding: 5px 0;
+  border: 0;
+  color: #716bd1;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.clear-filter-link {
+  color: #929baa;
+  font-weight: 500;
+}
+
+.filter-error {
+  color: #b74954;
+  font-size: 9px;
+}
+
+.sort-header {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: inherit;
+}
+
+.sort-header:hover {
+  color: #6258d9;
+}
+
+.sort-header span {
+  color: #716bd1;
+}
+
+.graph-view .page-heading {
+  margin-bottom: 17px;
+}
+
+.graph-summary {
+  margin: -5px 0 14px;
+  color: #8d97a6;
+  font-size: 10px;
+}
+
+.graph-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 245px;
+  gap: 14px;
+  align-items: start;
+}
+
+.graph-surface {
+  overflow: hidden;
+}
+
+.graph-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 13px;
+  border-bottom: 1px solid #eef0f4;
+  color: #8b95a4;
+  font-size: 9px;
+}
+
+.graph-toolbar > span,
+.graph-toolbar > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.graph-legend-line {
+  width: 18px;
+  border-top: 1px solid #aaa7d8;
+}
+
+.graph-zoom,
+.graph-fit {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 25px;
+  padding: 0 7px;
+  border: 1px solid #e7eaf0;
+  border-radius: 5px;
+  color: #6f798a;
+  background: #fff;
+  font-size: 12px;
+}
+
+.graph-fit {
+  font-size: 9px;
+}
+
+.graph-zoom:hover,
+.graph-fit:hover {
+  color: var(--accent);
+  border-color: #c9c6f5;
+}
+
+.graph-canvas {
+  min-height: 620px;
+  overflow: auto;
+  background:
+    radial-gradient(circle at 1px 1px, #e9ebf2 1px, transparent 0) 0 0 / 22px 22px,
+    #fcfcfe;
+}
+
+.relationship-svg {
+  display: block;
+  width: 100%;
+  min-width: 650px;
+  height: auto;
+  min-height: 620px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.relationship-svg:active {
+  cursor: grabbing;
+}
+
+.graph-edge {
+  stroke: #b9b6dd;
+  stroke-width: 1.5;
+  opacity: .7;
+}
+
+.graph-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.graph-node rect {
+  fill: #fff;
+  stroke: #e2e4ef;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 4px 5px #252b3b0c);
+  transition: stroke .15s, fill .15s, filter .15s;
+}
+
+.graph-node:hover rect,
+.graph-node:focus rect {
+  fill: #f7f6ff;
+  stroke: #827be5;
+  filter: drop-shadow(0 5px 8px #6258d91c);
+}
+
+.graph-node-title {
+  fill: #3d475a;
+  font: 600 12px "DM Sans", "Segoe UI", sans-serif;
+}
+
+.graph-node-count {
+  fill: #8c96a5;
+  font: 10px "DM Sans", "Segoe UI", sans-serif;
+}
+
+.graph-loading {
+  display: flex;
+  min-height: 620px;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 20px;
+  color: #909aaa;
+  font-size: 11px;
+  text-align: center;
+}
+
+.graph-error {
+  color: #b74954;
+}
+
+.graph-details {
+  padding: 17px 15px;
+}
+
+.graph-details h2 {
+  margin: 6px 0 8px;
+  color: #3d475a;
+  font: 700 14px Manrope, sans-serif;
+}
+
+.graph-details p {
+  margin: 0;
+  color: #8993a2;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.graph-detail-note {
+  margin: 13px 0;
+  padding: 10px;
+  border: 1px solid #e9e8fb;
+  border-radius: 6px;
+  color: #777e96;
+  background: #f8f7ff;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.graph-detail-counts {
+  display: grid;
+}
+
+.graph-count-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border: 0;
+  border-top: 1px solid #f0f2f5;
+  color: #677286;
+  background: #fff;
+  text-align: left;
+  font-size: 9px;
+}
+
+.graph-count-row:hover {
+  color: var(--accent);
+}
+
+.graph-count-row strong {
+  color: #8c96a5;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .graph-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .graph-details {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .filter-panel-top,
+  .filter-panel-bottom {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filter-panel-bottom > div {
+    flex-wrap: wrap;
+  }
+
+  .filter-rule {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+  }
+
+  .filter-rule [data-filter-value] {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .filter-rule .remove-filter {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .graph-canvas,
+  .graph-loading {
+    min-height: 430px;
+  }
+
+  .relationship-svg {
+    min-height: 430px;
+  }
+}

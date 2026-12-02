@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fa">
+    <title>ModelTrace | Data workspace</title>
+    <link rel="stylesheet" href="/ui/styles.css">
+    <link rel="stylesheet" href="/ui/relationship.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="/ui/" aria-label="ModelTrace home">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-copy"><strong>modeltrace</strong><small>ML observability</small></span>
+        </a>
+
+        <div class="workspace-picker">
+          <span class="workspace-avatar">M</span>
+          <span class="workspace-label"><small>WORKSPACE</small><strong>Default workspace</strong></span>
+          <span class="chevron">⌄</span>
+        </div>
+
+        <nav class="primary-nav" aria-label="Main navigation">
+          <button class="nav-item active" data-view="overview">
+            <span class="nav-icon">◫</span><span>Overview</span>
+          </button>
+          <button class="nav-item" data-view="graph">
+            <span class="nav-icon">⌘</span><span>Relationship web</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-section">
+          <div class="section-heading"><span>YOUR DATA</span><button id="refresh-sidebar" title="Refresh tables" aria-label="Refresh tables">↻</button></div>
+          <div class="table-nav" id="table-nav">
+            <div class="nav-loading"><span class="spinner"></span> Loading tables</div>
+          </div>
+        </div>
+
+        <div class="sidebar-bottom">
+          <div class="connection-card">
+            <span class="connection-dot" id="connection-dot"></span>
+            <div><strong id="connection-title">Checking database</strong><small id="connection-subtitle">Connecting to API</small></div>
+            <button id="connection-refresh" title="Check connection" aria-label="Check database connection">↻</button>
+          </div>
+          <div class="profile-button">
+            <span class="profile-copy"><strong>Data workspace</strong><small>Local workspace</small></span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Workspace</span><span class="crumb-separator">/</span><strong id="breadcrumb-current">Overview</strong></div>
+          <div class="topbar-actions">
+            <span class="api-status"><span class="status-pulse"></span> API <strong id="api-status-text">Checking</strong></span>
+            <button class="icon-button" id="top-refresh" title="Refresh data" aria-label="Refresh data">↻</button>
+          </div>
+        </header>
+
+        <section class="view-panel" id="overview-view">
+          <div class="page-heading overview-heading">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-dot"></span> MODELTRACE WORKSPACE</div>
+              <h1>Your experiment data,<br><span>all in one place.</span></h1>
+              <p>Explore your model lineage, datasets, runs, and the records that connect them.</p>
+            </div>
+            <div class="heading-art" aria-hidden="true">
+              <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+              <span class="orbit-node node-a"></span><span class="orbit-node node-b"></span>
+              <span class="orbit-node node-c"></span><span class="orbit-node node-d"></span>
+              <span class="orbit-center"><i></i><i></i><i></i></span>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon stat-violet">▤</span><span class="stat-trend">DATA CATALOG</span></div>
+              <strong class="stat-value" id="stat-tables">—</strong><span class="stat-label">Database tables</span>
+              <div class="stat-foot"><span class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Schema explorer</span></div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon stat-blue">⌁</span><span class="stat-trend">TRACKED</span></div>
+              <strong class="stat-value" id="stat-runs">—</strong><span class="stat-label">Training runs</span>
+              <div class="stat-foot"><span class="stat-foot-dot blue-dot"></span><span>Across all experiments</span></div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon stat-green">◈</span><span class="stat-trend">AVAILABLE</span></div>
+              <strong class="stat-value" id="stat-datasets">—</strong><span class="stat-label">Datasets</span>
+              <div class="stat-foot"><span class="stat-foot-dot green-dot"></span><span>Source and version records</span></div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon stat-orange">⬡</span><span class="stat-trend">REGISTERED</span></div>
+              <strong class="stat-value" id="stat-models">—</strong><span class="stat-label">Models</span>
+              <div class="stat-foot"><span class="stat-foot-dot orange-dot"></span><span>Model catalog</span></div>
+            </article>
+          </div>
+
+          <div class="content-grid">
+            <section class="surface recent-surface">
+              <div class="surface-heading">
+                <div><span class="section-kicker">LATEST ACTIVITY</span><h2>Recent training runs</h2></div>
+                <button class="text-button" data-open-table="training_runs">View all <span>→</span></button>
+              </div>
+              <div id="recent-runs" class="recent-runs">
+                <div class="empty-state compact-empty"><span class="spinner"></span> Loading runs…</div>
+              </div>
+            </section>
+            <section class="surface quick-surface">
+              <div class="surface-heading">
+                <div><span class="section-kicker">QUICK ACCESS</span><h2>Explore a table</h2></div>
+                <span class="surface-heading-icon">⌘</span>
+              </div>
+              <p class="quick-description">Jump into your most-used ModelTrace records.</p>
+              <div class="quick-links">
+                <button class="quick-link" data-open-table="experiments"><span class="quick-link-icon purple-icon">◉</span><span><strong>Experiments</strong><small>Projects and comparisons</small></span><span class="quick-arrow">↗</span></button>
+                <button class="quick-link" data-open-table="training_runs"><span class="quick-link-icon blue-icon">⌁</span><span><strong>Training runs</strong><small>Parameters and metrics</small></span><span class="quick-arrow">↗</span></button>
+                <button class="quick-link" data-open-table="datasets"><span class="quick-link-icon green-icon">◈</span><span><strong>Datasets</strong><small>Data sources and versions</small></span><span class="quick-arrow">↗</span></button>
+                <button class="quick-link" data-open-table="models"><span class="quick-link-icon orange-icon">⬡</span><span><strong>Models</strong><small>Registry and versions</small></span><span class="quick-arrow">↗</span></button>
+              </div>
+            </section>
+          </div>
+          <div class="overview-note"><span class="note-icon">i</span><span>Edits are saved directly through the ModelTrace API. Database constraints remain enforced; generated IDs cannot be changed.</span><button id="note-dismiss" aria-label="Dismiss note">×</button></div>
+        </section>
+
+        <section class="view-panel graph-view hidden" id="graph-view">
+          <div class="page-heading table-page-heading">
+            <div><div class="eyebrow"><span class="eyebrow-dot"></span> DATA RELATIONSHIPS</div><h1>Relationship web</h1><p>Explore every table, its records, and the foreign-key links connecting your data.</p></div>
+            <button class="secondary-button" id="graph-refresh">↻ Refresh graph</button>
+          </div>
+          <div class="graph-summary" id="graph-summary">Loading table relationships…</div>
+          <div class="graph-layout">
+            <div class="surface graph-surface">
+              <div class="graph-toolbar">
+                <span><i class="graph-legend-line"></i> Foreign-key relationship</span>
+                <div><button class="graph-zoom" id="graph-zoom-out" aria-label="Zoom out">−</button><button class="graph-zoom" id="graph-zoom-in" aria-label="Zoom in">＋</button><button class="graph-fit" id="graph-fit">Fit view</button></div>
+              </div>
+              <div class="graph-canvas" id="graph-canvas">
+                <div class="graph-loading"><span class="spinner"></span> Loading relationship web…</div>
+              </div>
+            </div>
+            <aside class="surface graph-details" id="graph-details">
+              <span class="section-kicker">HOW TO EXPLORE</span>
+              <h2>Connected data</h2>
+              <p>Each node is a database table. Its size reflects the number of records; connecting lines show foreign-key relationships.</p>
+              <div class="graph-detail-note">Select a table node to browse its records and apply detailed filters.</div>
+              <div class="graph-detail-counts" id="graph-detail-counts"></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view-panel table-view hidden" id="tables-view">
+          <div class="page-heading table-page-heading">
+            <div><div class="eyebrow"><span class="eyebrow-dot"></span> DATA EXPLORER</div><h1 id="table-title">Data tables</h1><p id="table-description">Browse and manage records in your ModelTrace database.</p></div>
+            <button class="primary-button" id="create-record"><span>＋</span> New record</button>
+          </div>
+          <div class="table-toolbar">
+            <div class="table-context"><span class="table-context-icon" id="selected-table-icon">▤</span><div><strong id="selected-table-label">Loading…</strong><small id="selected-table-count">— records</small></div></div>
+            <div class="toolbar-controls">
+              <label class="search-box"><span>⌕</span><input id="table-search" type="search" placeholder="Search this table…" autocomplete="off"></label>
+              <button class="secondary-button filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filter-panel">☷ Filters <span class="filter-count hidden" id="filter-count">0</span></button>
+              <button class="icon-button subtle-button" id="table-refresh" title="Refresh table" aria-label="Refresh table">↻</button>
+            </div>
+          </div>
+          <section class="filter-panel hidden" id="filter-panel" aria-label="Table filters">
+            <div class="filter-panel-top">
+              <div><strong>Filter records</strong><small>Combine rules across any column. Filters are applied on the server.</small></div>
+              <label class="filter-logic-label">Match
+                <select id="filter-logic"><option value="and">all rules (AND)</option><option value="or">any rule (OR)</option></select>
+              </label>
+            </div>
+            <div class="filter-rules" id="filter-rules"></div>
+            <div class="filter-panel-bottom">
+              <div><button class="filter-link" id="add-filter">＋ Add condition</button><button class="filter-link clear-filter-link" id="clear-filters">Clear all</button></div>
+              <div><span class="filter-error hidden" id="filter-error"></span><button class="primary-button" id="apply-filters">Apply filters</button></div>
+            </div>
+          </section>
+          <div class="surface data-surface">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead id="table-head"></thead>
+                <tbody id="table-body"></tbody>
+              </table>
+              <div id="table-message" class="table-message hidden"></div>
+            </div>
+            <div class="table-footer">
+              <span id="pagination-summary">—</span>
+              <div class="pagination-controls">
+                <button id="prev-page" class="page-button" aria-label="Previous page">‹</button>
+                <span id="page-indicator">1</span>
+                <button id="next-page" class="page-button" aria-label="Next page">›</button>
+              </div>
+            </div>
+          </div>
+          <div class="table-footnote"><span class="note-icon">i</span><span>Primary keys and generated IDs are read-only. Add or edit records; deleting records is not available in this workspace.</span></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop hidden" id="record-modal">
+      <section class="record-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-header">
+          <div><span class="section-kicker" id="modal-kicker">TABLE RECORD</span><h2 id="modal-title">New record</h2><p id="modal-description">Enter values for this record.</p></div>
+          <button class="modal-close" id="modal-close" aria-label="Close dialog">×</button>
+        </div>
+        <form id="record-form">
+          <div class="form-fields" id="form-fields"></div>
+          <div class="modal-error hidden" id="modal-error"></div>
+          <div class="modal-actions"><button type="button" class="secondary-button" id="modal-cancel">Cancel</button><button type="submit" class="primary-button" id="modal-save">Save record <span>→</span></button></div>
+        </form>
+      </section>
+    </div>
+
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+    <script src="/ui/app.js" defer></script>
+  </body>
+</html>
